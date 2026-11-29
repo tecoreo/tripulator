@@ -217,7 +217,9 @@ window.addEventListener('keydown', (event) => {
   } else if (event.code === 'Tab') {
     event.preventDefault();
     const count = modes[MODE_NAMES[shownIndex()]].groups.length;
+    if (count === 0) return; // % 0 is NaN and would stick on groupIndex
     params.groupIndex = (params.groupIndex + 1) % count;
+    menu.refresh();
   } else {
     const digit = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }[event.code];
     if (digit !== undefined) jumpTo(digit);
