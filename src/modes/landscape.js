@@ -49,6 +49,17 @@ const vertexShader = `
   }
 `;
 
+const transferGlsl = `
+  vec3 sRGBTransferOETF(vec3 value) {
+    vec3 c = max(value, vec3(0.0));
+    return mix(
+      pow(c, vec3(0.41666)) * 1.055 - vec3(0.055),
+      c * 12.92,
+      vec3(lessThanEqual(c, vec3(0.0031308)))
+    );
+  }
+`;
+
 const fragmentShader = `
   uniform vec3 uPalette[4];
   uniform float uOpacity;
@@ -56,23 +67,36 @@ const fragmentShader = `
   varying float vHeight;
   varying float vSlope;
   varying float vDist;
-  vec3 sRGBTransferOETF(vec3 value) {
-    return mix(
-      pow(value, vec3(0.41666)) * 1.055 - vec3(0.055),
-      value * 12.92,
-      vec3(lessThanEqual(value, vec3(0.0031308)))
-    );
-  }
+  ${transferGlsl}
   void main() {
     float h = clamp(vHeight / 22.0, 0.0, 1.0);
     float s = clamp(vSlope, 0.0, 1.0);
     vec3 col = mix(uPalette[1], uPalette[0], h);
     col = mix(col, uPalette[2], s);
     col = mix(col, uPalette[3], h * s);
-    vec3 fogColor = uPalette[0] * uFogScale;
-    float fog = smoothstep(16.0, 52.0, vDist);
-    col = mix(col, fogColor, fog);
-    gl_FragColor = vec4(sRGBTransferOETF(col), uOpacity);
+    float yNorm = gl_FragCoord.y / 1080.0;
+    float screenT = clamp((yNorm - 0.14) / 0.34, 0.0, 1.0);
+    float distT = clamp((vDist - 14.0) / 36.0, 0.0, 1.0);
+    float screenFog = screenT * screenT * screenT * (screenT * (screenT * 6.0 - 15.0) + 10.0);
+    float distFog = distT * distT * distT * (distT * (distT * 6.0 - 15.0) + 10.0);
+    float fog = max(screenFog, distFog);
+    vec3 encodedFog = sRGBTransferOETF(uPalette[0] * uFogScale);
+    gl_FragColor = vec4(mix(sRGBTransferOETF(col), encodedFog, fog), uOpacity);
+  }
+`;
+
+const skyVertexShader = `
+  void main() {
+    gl_Position = vec4(position.xy, 1.0, 1.0);
+  }
+`;
+
+const skyFragmentShader = `
+  uniform vec3 uPalette[4];
+  uniform float uFogScale;
+  ${transferGlsl}
+  void main() {
+    gl_FragColor = vec4(sRGBTransferOETF(uPalette[0] * uFogScale), 1.0);
   }
 `;
 
@@ -104,9 +128,24 @@ export function createLandscape() {
   const geo = new THREE.PlaneGeometry(520, 520, 200, 200);
   geo.rotateX(-Math.PI / 2);
   const terrain = new THREE.Mesh(geo, material);
+  const skyGeo = new THREE.BufferGeometry();
+  skyGeo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  const sky = new THREE.Mesh(skyGeo, new THREE.ShaderMaterial({
+    uniforms: {
+      uPalette: uniforms.uPalette,
+      uFogScale: uniforms.uFogScale,
+    },
+    vertexShader: skyVertexShader,
+    fragmentShader: skyFragmentShader,
+    depthTest: false,
+    depthWrite: false,
+  }));
+  sky.frustumCulled = false;
+  sky.renderOrder = -1;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color();
   scene.add(terrain);
+  scene.add(sky);
   return {
     scene,
     ortho: false,
