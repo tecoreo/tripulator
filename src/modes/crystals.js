@@ -28,6 +28,17 @@ const fragmentShader = `
   }
 `;
 
+export function crystalFades(clock, count) {
+  const cycle = ((clock % count) + count) % count;
+  const current = Math.floor(cycle);
+  const next = (current + 1) % count;
+  const frac = cycle - current;
+  const fades = new Array(count).fill(0);
+  fades[current] = 1 - frac;
+  fades[next] = frac;
+  return fades;
+}
+
 function makeMaterial(colorHex, edgeHex) {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -64,17 +75,13 @@ export function createCrystals() {
   const solids = geos.map((geo, i) => new THREE.Mesh(geo, makeMaterial(colors[i], colors[(i + 1) % colors.length])));
   solids.push(star);
 
-  const groundMat = new THREE.MeshBasicMaterial({ color: 0xff2bd6 });
+  const groundMat = new THREE.MeshBasicMaterial({ color: 0x07060c });
   const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 64), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.z = 6;
 
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(180, 20, 12),
-    new THREE.MeshBasicMaterial({ color: 0x221044, side: THREE.BackSide }),
-  );
   const scene = new THREE.Scene();
-  scene.add(sky);
+  scene.background = new THREE.Color(0x020208);
   scene.add(ground);
   solids.forEach((solid, i) => {
     const angle = (i / solids.length) * Math.PI * 2;
@@ -102,24 +109,19 @@ export function createCrystals() {
     groups,
     update(dt, params) {
       clock += dt * (0.15 + params.morph * 0.85);
-      const n = forms.length;
-      const cycle = ((clock % n) + n) % n;
-      const i0 = Math.floor(cycle);
-      const i1 = (i0 + 1) % n;
-      const frac = cycle - i0;
+      const fades = crystalFades(clock, forms.length);
       for (const form of forms) {
-        let fade = 0.72;
-        if (form.index === i0) fade = 1 - frac * 0.35;
-        if (form.index === i1) fade = Math.max(fade, 0.65 + frac * 0.35);
+        const fade = fades[form.index];
         const mat = form.material;
         mat.uniforms.uTime.value += dt;
         mat.uniforms.uMorph.value = params.morph;
         mat.userData.fade = fade;
+        mat.depthWrite = fade > 0.04;
+        form.object.visible = fade > 0.02;
         const color = new THREE.Color(params.palette[form.index % params.palette.length]);
         mat.uniforms.uColor.value.copy(color);
         mat.uniforms.uEdge.value.set(params.palette[(form.index + 1) % params.palette.length]);
         form.object.rotation.y += dt * 0.15;
-        groundMat.color.set(params.palette[0]);
       }
     },
   };

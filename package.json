@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test test/mode-index.test.js test/record-loop.test.js"
+    "test": "node --test test/mode-index.test.js test/record-loop.test.js test/palette.test.js test/crystals.test.js test/landscape.test.js"
   },
   "dependencies": {
     "canvas-record": "6.0.1",

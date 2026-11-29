@@ -21,10 +21,10 @@ export function randomize(params) {
   params.morph = Math.random();
   params.density = 8 + Math.floor(Math.random() * 113);
   params.seed = 1 + Math.floor(Math.random() * 999);
-  params.palette = params.palette.map(() => {
+  for (let i = 0; i < params.palette.length; i += 1) {
     const n = Math.floor(Math.random() * 0xffffff);
-    return `#${n.toString(16).padStart(6, '0')}`;
-  });
+    params.palette[i] = `#${n.toString(16).padStart(6, '0')}`;
+  }
 }
 
 export const DENSITY_MAX = 256;

@@ -5,6 +5,7 @@ const vertexShader = `
   uniform float uFlow;
   uniform float uSeed;
   varying float vHeight;
+  varying float vSlope;
   varying float vDist;
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453);
@@ -29,12 +30,19 @@ const vertexShader = `
     }
     return v;
   }
+  float heightAt(vec2 xz) {
+    float h = fbm(xz * 0.012) * 18.0;
+    h += fbm(xz * 0.05 + uTime * uFlow * 0.08) * 4.0;
+    return h;
+  }
   void main() {
     vec3 p = position;
-    float h = fbm(p.xz * 0.012) * 18.0;
-    h += fbm(p.xz * 0.05 + uTime * uFlow * 0.08) * 4.0;
+    float h = heightAt(p.xz);
+    float e = 2.0;
+    float slope = length(vec2(heightAt(p.xz + vec2(e, 0.0)) - h, heightAt(p.xz + vec2(0.0, e)) - h)) / e;
     p.y += h;
     vHeight = h;
+    vSlope = slope;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vDist = length(mv.xyz);
     gl_Position = projectionMatrix * mv;
@@ -44,18 +52,28 @@ const vertexShader = `
 const fragmentShader = `
   uniform vec3 uPalette[4];
   uniform float uOpacity;
+  uniform float uFogScale;
   varying float vHeight;
+  varying float vSlope;
   varying float vDist;
   void main() {
     float h = clamp(vHeight / 22.0, 0.0, 1.0);
-    vec3 col = mix(uPalette[0], uPalette[1], smoothstep(0.15, 0.45, h));
-    col = mix(col, uPalette[2], smoothstep(0.4, 0.7, h));
-    col = mix(col, uPalette[3], smoothstep(0.72, 1.0, h));
-    float fog = smoothstep(30.0, 180.0, vDist);
-    col = mix(col, uPalette[0] * 0.25, fog);
+    float s = clamp(vSlope, 0.0, 1.0);
+    vec3 col = mix(uPalette[1], uPalette[0], h);
+    col = mix(col, uPalette[2], s);
+    col = mix(col, uPalette[3], h * s);
+    vec3 fogColor = uPalette[0] * uFogScale;
+    float fog = smoothstep(40.0, 240.0, vDist);
+    col = mix(col, fogColor, fog);
     gl_FragColor = vec4(col, uOpacity);
   }
 `;
+
+export const HORIZON_FOG = 0.25;
+
+export function horizonColor(rgb) {
+  return [rgb[0] * HORIZON_FOG, rgb[1] * HORIZON_FOG, rgb[2] * HORIZON_FOG];
+}
 
 export function createLandscape() {
   const uniforms = {
@@ -63,6 +81,7 @@ export function createLandscape() {
     uFlow: { value: 0.5 },
     uSeed: { value: 1 },
     uOpacity: { value: 1 },
+    uFogScale: { value: HORIZON_FOG },
     uPalette: { value: [new THREE.Vector3(1, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0.4, 0), new THREE.Vector3(0, 1, 1)] },
   };
   const material = new THREE.ShaderMaterial({
@@ -73,33 +92,10 @@ export function createLandscape() {
   });
   const geo = new THREE.PlaneGeometry(520, 520, 200, 200);
   geo.rotateX(-Math.PI / 2);
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(400, 24, 16),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      uniforms,
-      vertexShader: `
-        varying vec3 vDir;
-        void main() {
-          vDir = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vDir;
-        uniform vec3 uPalette[4];
-        void main() {
-          float up = clamp(normalize(vDir).y * 0.65 + 0.35, 0.0, 1.0);
-          vec3 col = mix(uPalette[0] * 0.55, uPalette[2] * 0.85, up);
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-    }),
-  );
+  const terrain = new THREE.Mesh(geo, material);
   const scene = new THREE.Scene();
-  scene.add(sky);
-  scene.add(new THREE.Mesh(geo, material));
+  scene.background = new THREE.Color();
+  scene.add(terrain);
   return {
     scene,
     ortho: false,
@@ -108,10 +104,17 @@ export function createLandscape() {
       uniforms.uTime.value += dt;
       uniforms.uFlow.value = params.flow;
       uniforms.uSeed.value = params.seed;
+      uniforms.uFogScale.value = HORIZON_FOG;
       for (let i = 0; i < 4; i += 1) {
         const color = new THREE.Color(params.palette[i]);
         uniforms.uPalette.value[i].set(color.r, color.g, color.b);
       }
+      const fog = horizonColor([
+        uniforms.uPalette.value[0].x,
+        uniforms.uPalette.value[0].y,
+        uniforms.uPalette.value[0].z,
+      ]);
+      scene.background.setRGB(fog[0], fog[1], fog[2]);
     },
   };
 }
