@@ -69,7 +69,7 @@ export function createCrystals() {
   const starMat = makeMaterial('#ffffff', '#ff2bd6');
   const starA = new THREE.Mesh(new THREE.TetrahedronGeometry(2.4), starMat);
   const starB = new THREE.Mesh(new THREE.TetrahedronGeometry(2.4), starMat);
-  starB.rotation.x = Math.PI;
+  starB.rotation.x = Math.PI / 2;
   star.add(starA, starB);
 
   const solids = geos.map((geo, i) => new THREE.Mesh(geo, makeMaterial(colors[i], colors[(i + 1) % colors.length])));
