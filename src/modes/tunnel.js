@@ -21,19 +21,18 @@ const fragmentShader = `
     float a = atan(p.y, p.x);
     float z = 1.0 / max(r, 0.015);
     float flow = uTime * (0.35 + uFlow * 3.2);
-    float spoke = sin(a * 10.0 + z * 1.4);
-    float streak = sin(z * 7.0 - flow * 8.0 + spoke * 2.0);
-    float band = smoothstep(-0.2, 0.85, streak);
+    float spoke = sin(a * 10.0 + z * 0.35);
+    float slice = abs(fract(a * (10.0 / 6.2831853)) - 0.5);
+    float wall = 1.0 - smoothstep(0.12, 0.36, slice);
+    float streak = sin(z * 6.0 - flow * 8.0 + spoke * 2.0);
+    float band = step(0.2, streak);
     float ring = fract(z * 0.18 - flow * 0.35);
     float gate = step(0.55, ring) * step(ring, 0.72);
-    vec3 col = mix(uPalette[0], uPalette[1], 0.5 + 0.5 * sin(a * 3.0 + flow));
+    vec3 col = mix(uPalette[0], uPalette[1], 0.5 + 0.5 * sin(a * 3.0 + spoke));
     col = mix(col, uPalette[2], band);
     col = mix(col, uPalette[3], gate);
-    float walls = smoothstep(0.05, 0.9, r);
-    col *= 0.25 + walls * (0.9 + streak * streak);
-    col += uPalette[1] * pow(walls, 3.0) * 0.35;
-    float core = smoothstep(0.22, 0.0, r);
-    col += mix(uPalette[0], uPalette[3], 0.5) * core;
+    col = mix(col * 0.04, col, wall);
+    col *= 0.35 + 0.65 * smoothstep(0.0, 0.12, r);
     gl_FragColor = vec4(col, uOpacity);
   }
 `;

@@ -44,6 +44,7 @@ let since = 10;
 let fromIndex = 0;
 let toIndex = 0;
 let idle = 0;
+let idleLatched = false;
 let menuOpen = true;
 let recording = false;
 let recordBusy = false;
@@ -89,7 +90,9 @@ function updateWorld(dt) {
   elapsed += dt;
   since += dt;
   idle += dt;
-  if (!recording && idle > 4 && menuOpen) {
+  // Closed menu still retries fullscreen once per idle stretch. Not while recording.
+  if (!recording && idle > 4 && !idleLatched) {
+    idleLatched = true;
     menuOpen = false;
     menu.hide();
     tryFullscreen();
@@ -139,6 +142,7 @@ function tryFullscreen() {
 
 function poke() {
   idle = 0;
+  idleLatched = false;
 }
 
 const clock = new THREE.Clock();
@@ -198,8 +202,8 @@ async function toggleRecord() {
 window.addEventListener('keydown', (event) => {
   // FlyControls climbs on KeyR in the bubble phase. Stop repeats too, before the record toggle.
   if (event.code === 'KeyR') event.stopImmediatePropagation();
-  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   poke();
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   tryFullscreen();
   if (event.code === 'KeyR') {
     if (!event.repeat) toggleRecord();
