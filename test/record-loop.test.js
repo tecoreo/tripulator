@@ -27,12 +27,21 @@ test('record loop renders, steps, then advances at 1/60 without an animation fra
 test('shipped record path matches the encoder contract', () => {
   const record = readFileSync(new URL('../src/record.js', import.meta.url), 'utf8');
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const menu = readFileSync(new URL('../src/menu.js', import.meta.url), 'utf8');
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(record.includes('requestAnimationFrame'), false);
   assert.equal(record.includes('FFmpegEncoder'), false);
+  assert.equal(record.includes('muxerOptions'), false);
+  assert.equal(record.includes('fastStart'), false);
   assert.equal(record.includes('WebCodecsEncoder'), true);
   assert.equal(record.includes('H264MP4Encoder'), true);
+  assert.match(record, /kbps:\s*BITRATE\s*\/\s*1000/);
+  assert.match(record, /bitrate:\s*BITRATE/);
+  assert.match(menu, /title:\s*'Laboratory'/);
+  assert.match(menu, /Chromium records WebCodecs\. Other browsers use wasm H\.264\./);
+  assert.match(menu, /\.listen\(\)\.disable\(\)/);
   assert.match(main, /initOnly:\s*true/);
+  assert.match(main, /cancelAnimationFrame\(liveId\)/);
   assert.match(main, /preserveDrawingBuffer:\s*true/);
   assert.match(main, /antialias:\s*true/);
   assert.match(main, /setPixelRatio\(1\)/);

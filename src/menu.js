@@ -23,7 +23,8 @@ export function createMenu(params, stage, actions) {
   const opacity = gui.addFolder('Opacity');
   opacity.add(params, 'masterOpacity', 0, 1, 0.01).name('Master');
   opacity.add(params, 'groupOpacity', 0, 1, 0.01).name('Selected group');
-  gui.add(params, 'recordSeconds').name('Record seconds').listen().disable();
+  const recordFolder = gui.addFolder('Chromium records WebCodecs. Other browsers use wasm H.264.');
+  recordFolder.add(params, 'recordSeconds').name('Record seconds').listen().disable();
   gui.add({
     go() {
       randomize(params);

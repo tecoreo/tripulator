@@ -26,9 +26,9 @@ export async function createRecorder(gl) {
     target: 'in-browser',
     download: true,
     encoder,
-    encoderOptions: {
-      bitrate: BITRATE,
-      bitrateMode: 'variable',
-    },
+    // WebCodecs reads bitrate. The wasm encoder reads kbps, not bitrate.
+    encoderOptions: hasWebCodecs
+      ? { bitrate: BITRATE, bitrateMode: 'variable' }
+      : { kbps: BITRATE / 1000 },
   });
 }

@@ -153,11 +153,13 @@ function live() {
 }
 
 async function toggleRecord() {
+  // Ignore R while import, start, or stop is in flight. The loop itself must
+  // still see a second R, so recordBusy is clear only between start and stop.
+  if (recordBusy) return;
   if (recording) {
     recording = false;
     return;
   }
-  if (recordBusy) return;
   recordBusy = true;
   recording = true;
   cancelAnimationFrame(liveId);
@@ -165,6 +167,7 @@ async function toggleRecord() {
     const record = await import('./record.js');
     const recorder = await record.createRecorder(renderer.getContext());
     await recorder.start({ initOnly: true });
+    recordBusy = false;
     try {
       await record.runRecordLoop({
         isRecording: () => recording,
@@ -177,6 +180,7 @@ async function toggleRecord() {
         },
       });
     } finally {
+      recordBusy = true;
       await recorder.stop();
     }
   } catch (error) {
