@@ -153,11 +153,12 @@ function live() {
 }
 
 async function toggleRecord() {
-  // Ignore R while import, start, or stop is in flight. The loop itself must
-  // still see a second R, so recordBusy is clear only between start and stop.
+  // Cleared only while encoding so R can stop. Raised again before return so
+  // a second R during the in-flight step cannot start another recorder.
   if (recordBusy) return;
   if (recording) {
     recording = false;
+    recordBusy = true;
     return;
   }
   recordBusy = true;
