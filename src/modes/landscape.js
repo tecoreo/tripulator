@@ -56,6 +56,13 @@ const fragmentShader = `
   varying float vHeight;
   varying float vSlope;
   varying float vDist;
+  vec3 sRGBTransferOETF(vec3 value) {
+    return mix(
+      pow(value, vec3(0.41666)) * 1.055 - vec3(0.055),
+      value * 12.92,
+      vec3(lessThanEqual(value, vec3(0.0031308)))
+    );
+  }
   void main() {
     float h = clamp(vHeight / 22.0, 0.0, 1.0);
     float s = clamp(vSlope, 0.0, 1.0);
@@ -63,9 +70,9 @@ const fragmentShader = `
     col = mix(col, uPalette[2], s);
     col = mix(col, uPalette[3], h * s);
     vec3 fogColor = uPalette[0] * uFogScale;
-    float fog = smoothstep(40.0, 240.0, vDist);
+    float fog = smoothstep(16.0, 52.0, vDist);
     col = mix(col, fogColor, fog);
-    gl_FragColor = vec4(col, uOpacity);
+    gl_FragColor = vec4(sRGBTransferOETF(col), uOpacity);
   }
 `;
 
@@ -73,6 +80,10 @@ export const HORIZON_FOG = 0.25;
 
 export function horizonColor(rgb) {
   return [rgb[0] * HORIZON_FOG, rgb[1] * HORIZON_FOG, rgb[2] * HORIZON_FOG];
+}
+
+export function linearToSRGB(channel) {
+  return channel < 0.0031308 ? channel * 12.92 : 1.055 * Math.pow(channel, 0.41666) - 0.055;
 }
 
 export function createLandscape() {
