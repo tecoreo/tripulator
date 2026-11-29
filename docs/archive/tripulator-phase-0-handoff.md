@@ -1,3 +1,7 @@
+> Archived – do not use for current work.
+> Superseded on 2026-11-28 by `docs/concept-brief.md` and `docs/sprint-plan.md`.
+> The initiation notes below told an agent to skip the sprint phases and invent a wider build. Sprint-1 follows the hardened plan instead.
+
 # Tripulator — Phase 0 Initiation Document
 **Handoff for local Grok Build (highest intelligence + extra memory)**  
 **Project path:** `d:\code\tripulator`  
@@ -141,3 +145,4 @@ The application contains five primary modes. In auto-advance mode it cycles thro
 Generate a complete Concept Brief that incorporates every decision above as locked. Then proceed immediately into Phase 1 of Tha Tru Sprint Bumpa and begin implementation. No further scope questions are needed.
 
 **End of handoff document.**
+
