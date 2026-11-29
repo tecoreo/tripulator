@@ -31,8 +31,8 @@ const vertexShader = `
   }
   void main() {
     vec3 p = position;
-    float h = fbm(p.xz * 0.018) * 36.0;
-    h += fbm(p.xz * 0.07 + uTime * uFlow * 0.08) * 5.0;
+    float h = fbm(p.xz * 0.012) * 18.0;
+    h += fbm(p.xz * 0.05 + uTime * uFlow * 0.08) * 4.0;
     p.y += h;
     vHeight = h;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -47,7 +47,7 @@ const fragmentShader = `
   varying float vHeight;
   varying float vDist;
   void main() {
-    float h = clamp(vHeight / 40.0, 0.0, 1.0);
+    float h = clamp(vHeight / 22.0, 0.0, 1.0);
     vec3 col = mix(uPalette[0], uPalette[1], smoothstep(0.15, 0.45, h));
     col = mix(col, uPalette[2], smoothstep(0.4, 0.7, h));
     col = mix(col, uPalette[3], smoothstep(0.72, 1.0, h));
@@ -71,10 +71,34 @@ export function createLandscape() {
     fragmentShader,
     transparent: true,
   });
-  const geo = new THREE.PlaneGeometry(420, 420, 200, 200);
+  const geo = new THREE.PlaneGeometry(520, 520, 200, 200);
   geo.rotateX(-Math.PI / 2);
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(400, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms,
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vDir;
+        uniform vec3 uPalette[4];
+        void main() {
+          float up = clamp(normalize(vDir).y * 0.65 + 0.35, 0.0, 1.0);
+          vec3 col = mix(uPalette[0] * 0.55, uPalette[2] * 0.85, up);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    }),
+  );
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x050208);
+  scene.add(sky);
   scene.add(new THREE.Mesh(geo, material));
   return {
     scene,

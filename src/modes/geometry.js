@@ -83,9 +83,9 @@ const boxFragment = `
 function slot(i, corridor) {
   if (!corridor) {
     const col = i % 8;
-    const row = Math.floor(i / 8) % 8;
-    const layer = Math.floor(i / 64);
-    return new THREE.Vector3((col - 3.5) * 3.4, (row - 3.5) * 3.4, -10 - layer * 8);
+    const row = Math.floor(i / 8) % 6;
+    const layer = Math.floor(i / 48);
+    return new THREE.Vector3((col - 3.5) * 5.4, row * 4.4, -12 - layer * 12);
   }
   const side = i % 4;
   const along = Math.floor(i / 4);
@@ -98,7 +98,7 @@ function slot(i, corridor) {
 
 export function createGeometry() {
   const material = patternedMaterial();
-  const mesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1.15), material, DENSITY_MAX);
+  const mesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(2.4), material, DENSITY_MAX);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.frustumCulled = false;
   mesh.count = 48;
@@ -160,10 +160,10 @@ export function createGeometry() {
       for (let i = 0; i < count; i += 1) {
         const base = bases[i];
         base.z += speed * dt;
-        if (base.z > 6) base.z -= corridor ? 150 : 70;
+        if (base.z > 22) base.z -= corridor ? 170 : 96;
         dummy.position.copy(base);
         dummy.rotation.set(0, uniforms.uTime.value * 0.2 + i, params.morph);
-        dummy.scale.setScalar(0.8 + (i % 5) * 0.12);
+        dummy.scale.setScalar(1.6 + (i % 4) * 0.45);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
       }

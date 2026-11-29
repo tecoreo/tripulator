@@ -26,8 +26,8 @@ renderer.setClearColor(0x000000, 1);
 renderer.autoClear = true;
 
 const persp = new THREE.PerspectiveCamera(70, 1920 / 1080, 0.1, 800);
-persp.position.set(0, 8, 22);
-persp.lookAt(0, 3, 0);
+persp.position.set(0, 18, 28);
+persp.lookAt(0, 6, -16);
 const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 const modes = {
