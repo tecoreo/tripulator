@@ -1,64 +1,46 @@
 import * as THREE from 'three';
 import { DENSITY_MAX } from '../params.js';
 
-const vertexHead = `
+// Prefix already declares instanceMatrix under USE_INSTANCING. Do not declare it again.
+const vertexShader = `
   uniform float uTime;
   uniform float uMorph;
   varying vec3 vObj;
+  void main() {
+    vec3 transformed = position;
+    float twist = sin(position.y * 3.0 + uTime) * uMorph;
+    transformed.x += twist;
+    transformed.z += twist * 0.45;
+    vObj = transformed;
+    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(transformed, 1.0);
+  }
 `;
 
-const vertexBody = `
-  float twist = sin(position.y * 3.0 + uTime) * uMorph;
-  transformed.x += twist;
-  transformed.z += twist * 0.45;
-  vObj = transformed;
-`;
-
-const fragmentHead = `
+const fragmentShader = `
   uniform float uSeed;
+  uniform float uOpacity;
   uniform vec3 uPalette[4];
   varying vec3 vObj;
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453);
   }
+  void main() {
+    vec2 cell = fract(vObj.xy * 2.5);
+    float nest = step(0.18, max(abs(cell.x - 0.5), abs(cell.y - 0.5)));
+    float inner = step(0.32, max(abs(cell.x - 0.5), abs(cell.y - 0.5)));
+    float star = step(0.42, abs(cell.x - 0.5) + abs(cell.y - 0.5));
+    float grid = step(0.62, hash(floor(vObj.xy * 5.0)));
+    float chk = step(0.5, fract(floor(vObj.x * 3.0) * 0.5 + floor(vObj.y * 3.0) * 0.5));
+    vec3 col = mix(uPalette[0], uPalette[1], nest);
+    col = mix(col, uPalette[2], star * inner);
+    col = mix(col, uPalette[3], grid * 0.7);
+    col = mix(col, vec3(chk), 0.22);
+    float neon = step(0.46, max(abs(cell.x - 0.5), abs(cell.y - 0.5)));
+    col += uPalette[3] * neon;
+    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor.a = uOpacity;
+  }
 `;
-
-const fragmentBody = `
-  vec2 cell = fract(vObj.xy * 2.5);
-  float nest = step(0.18, max(abs(cell.x - 0.5), abs(cell.y - 0.5)));
-  float inner = step(0.32, max(abs(cell.x - 0.5), abs(cell.y - 0.5)));
-  float star = step(0.42, abs(cell.x - 0.5) + abs(cell.y - 0.5));
-  float grid = step(0.62, hash(floor(vObj.xy * 5.0)));
-  float chk = step(0.5, fract(floor(vObj.x * 3.0) * 0.5 + floor(vObj.y * 3.0) * 0.5));
-  vec3 col = mix(uPalette[0], uPalette[1], nest);
-  col = mix(col, uPalette[2], star * inner);
-  col = mix(col, uPalette[3], grid * 0.7);
-  col = mix(col, vec3(chk), 0.22);
-  float neon = step(0.46, max(abs(cell.x - 0.5), abs(cell.y - 0.5)));
-  col += uPalette[3] * neon;
-  diffuseColor.rgb = col;
-`;
-
-function patternedMaterial() {
-  const uniforms = {
-    uTime: { value: 0 },
-    uMorph: { value: 0.5 },
-    uSeed: { value: 1 },
-    uPalette: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()] },
-  };
-  const material = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-  material.userData.shaderUniforms = uniforms;
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${vertexHead}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertexBody}`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${fragmentHead}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${fragmentBody}`);
-  };
-  return material;
-}
 
 const boxVertex = `
   varying vec3 vPos;
@@ -76,37 +58,56 @@ const boxFragment = `
   void main() {
     float chk = step(0.5, fract(floor(vPos.x) * 0.5 + floor(vPos.z) * 0.5));
     vec3 col = mix(uA, uB, chk);
-    gl_FragColor = vec4(col, uOpacity);
+    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor.a = uOpacity;
   }
 `;
 
-function slot(i, corridor) {
+function place(i, corridor, target) {
   if (!corridor) {
     const col = i % 8;
     const row = Math.floor(i / 8) % 6;
     const layer = Math.floor(i / 48);
-    return new THREE.Vector3((col - 3.5) * 5.4, row * 4.4, -12 - layer * 12);
+    target.set((col - 3.5) * 5.4, row * 4.4, -12 - layer * 12);
+    return;
   }
   const side = i % 4;
   const along = Math.floor(i / 4);
   const z = -8 - (along % 48) * 3.2;
-  if (side === 0) return new THREE.Vector3(-12, ((along % 6) - 2.5) * 3, z);
-  if (side === 1) return new THREE.Vector3(12, ((along % 6) - 2.5) * 3, z);
-  if (side === 2) return new THREE.Vector3(((along % 7) - 3) * 2.6, -7, z);
-  return new THREE.Vector3(((along % 7) - 3) * 2.6, 10, z);
+  if (side === 0) target.set(-12, ((along % 6) - 2.5) * 3, z);
+  else if (side === 1) target.set(12, ((along % 6) - 2.5) * 3, z);
+  else if (side === 2) target.set(((along % 7) - 3) * 2.6, -7, z);
+  else target.set(((along % 7) - 3) * 2.6, 10, z);
 }
 
 export function createGeometry() {
-  const material = patternedMaterial();
-  const mesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(2.4), material, DENSITY_MAX);
+  const uniforms = {
+    uTime: { value: 0 },
+    uMorph: { value: 0.5 },
+    uSeed: { value: 1 },
+    uOpacity: { value: 1 },
+    uPalette: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()] },
+  };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader,
+    fragmentShader,
+  });
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(2.4, 2.4, 2.4),
+    material,
+    DENSITY_MAX,
+  );
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.frustumCulled = false;
   mesh.count = 48;
   const bases = [];
   const dummy = new THREE.Object3D();
   for (let i = 0; i < DENSITY_MAX; i += 1) {
-    bases.push(slot(i, false));
-    dummy.position.copy(bases[i]);
+    const base = new THREE.Vector3();
+    place(i, false, base);
+    bases.push(base);
+    dummy.position.copy(base);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
   }
@@ -137,11 +138,10 @@ export function createGeometry() {
     scene,
     ortho: false,
     groups: [
-      { name: 'field', material },
+      { name: 'field', material, uniform: 'uOpacity' },
       { name: 'corridor', material: boxMat, uniform: 'uOpacity' },
     ],
     update(dt, params) {
-      const uniforms = material.userData.shaderUniforms;
       uniforms.uTime.value += dt;
       uniforms.uMorph.value = params.morph;
       uniforms.uSeed.value = params.seed;
@@ -151,7 +151,7 @@ export function createGeometry() {
       const nextCorridor = params.corridor;
       if (nextCorridor !== corridor) {
         corridor = nextCorridor;
-        for (let i = 0; i < DENSITY_MAX; i += 1) bases[i].copy(slot(i, corridor));
+        for (let i = 0; i < DENSITY_MAX; i += 1) place(i, corridor, bases[i]);
       }
       box.visible = corridor;
       const count = Math.max(1, Math.min(DENSITY_MAX, Math.round(params.density)));
