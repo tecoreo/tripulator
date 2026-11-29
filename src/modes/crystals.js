@@ -110,14 +110,20 @@ export function createCrystals() {
     update(dt, params) {
       clock += dt * (0.15 + params.morph * 0.85);
       const fades = crystalFades(clock, forms.length);
+      const groupCount = groups.length;
+      const selected = ((params.groupIndex % groupCount) + groupCount) % groupCount;
       for (const form of forms) {
         const fade = fades[form.index];
         const mat = form.material;
+        const groupFactor = form.index === selected ? params.groupOpacity : 1;
+        const opacity = fade * params.masterOpacity * groupFactor;
         mat.uniforms.uTime.value += dt;
         mat.uniforms.uMorph.value = params.morph;
         mat.userData.fade = fade;
-        mat.depthWrite = fade > 0.04;
-        form.object.visible = fade > 0.02;
+        mat.uniforms.uOpacity.value = opacity;
+        mat.opacity = opacity;
+        mat.depthWrite = opacity > 0.04;
+        form.object.visible = opacity > 0.02;
         const color = new THREE.Color(params.palette[form.index % params.palette.length]);
         mat.uniforms.uColor.value.copy(color);
         mat.uniforms.uEdge.value.set(params.palette[(form.index + 1) % params.palette.length]);
