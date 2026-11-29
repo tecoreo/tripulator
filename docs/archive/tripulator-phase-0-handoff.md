@@ -1,5 +1,5 @@
 > Archived – do not use for current work.
-> Superseded on 2026-11-28 by `docs/concept-brief.md` and `docs/sprint-plan.md`.
+> Superseded on 2026-11-28 by `docs/concept-brief.md`. The Sprint-1 plan is archived beside this file.
 > The initiation notes below told an agent to skip the sprint phases and invent a wider build. Sprint-1 follows the hardened plan instead.
 
 # Tripulator — Phase 0 Initiation Document
