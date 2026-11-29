@@ -191,11 +191,12 @@ async function toggleRecord() {
 }
 
 window.addEventListener('keydown', (event) => {
+  // FlyControls climbs on KeyR in the bubble phase. Stop repeats too, before the record toggle.
+  if (event.code === 'KeyR') event.stopImmediatePropagation();
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   poke();
   tryFullscreen();
   if (event.code === 'KeyR') {
-    event.stopImmediatePropagation();
     if (!event.repeat) toggleRecord();
     return;
   }
@@ -226,7 +227,10 @@ window.addEventListener('keydown', (event) => {
   }
 }, true);
 
-window.addEventListener('keyup', poke);
+window.addEventListener('keyup', (event) => {
+  if (event.code === 'KeyR') event.stopImmediatePropagation();
+  poke();
+}, true);
 stage.addEventListener('pointerdown', () => {
   poke();
   tryFullscreen();
