@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tripulator</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    #stage { position: fixed; inset: 0; background: #000; }
+    canvas { width: 100%; height: 100%; display: block; }
+    #file-help { display: none; color: #fff; font: 16px/1.45 sans-serif; padding: 24px; max-width: 40rem; }
+    html[data-file] #file-help { display: block; position: relative; z-index: 2; }
+    html[data-file] #stage { display: none; }
+  </style>
+</head>
+<body>
+  <p id="file-help">This lab cannot open from a file path. Double-click start_this_baby.bat, or serve the dist folder with a local static server, then open http://127.0.0.1:8080/.</p>
+  <div id="stage"></div>
+  <script>
+    if (location.protocol === 'file:') document.documentElement.dataset.file = '1';
+  </script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
